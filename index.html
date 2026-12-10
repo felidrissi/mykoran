@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="nl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iPhone / Safari Web-App (PWA) Meta-tags voor schermvullend openen -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Al-Koran">
+    <meta name="theme-color" content="#065f46" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0c0a09" media="(prefers-color-scheme: dark)">
+    
+    <!-- iPhone Beginscherm Icoon (SVG Data URI) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23065f46'/%3E%3Cpath d='M90 38c-28 0-50 22-50 50s22 50 50 50c12 0 23-4 32-11-18-2-32-18-32-39s14-37 32-39c-9-7-20-11-32-11z' fill='%23fbbf24'/%3E%3C/svg%3E">
+
+    <title>Al-Koran — Lezen, Luisteren & Gebed</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        arabic: ['Amiri', 'Scheherazade New', 'Traditional Arabic', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & Amiri (authentiek, uitstekend leesbaar Arabisch schrift) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Voorkom bounce-scroll en zorg voor nette iPhone Safe Areas */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            line-height: 2.15;
+            direction: rtl;
+        }
+
+        /* Subtiele scrollbar verbergen op mobiel */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(120, 113, 108, 0.25);
+            border-radius: 9999px;
+        }
+
+        /* Vloeiende highlight animatie voor het actieve vers */
+        .verse-active {
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-emerald-200 dark:selection:bg-emerald-900">
+
+    <!-- VASTE HEADER BOVENAAN -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-stone-900/85 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-4 py-3">
+        <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+            
+            <!-- Links: Terugknop of 3 Hoofdknoppen (Koran, Tijden, Salah) -->
+            <div class="flex items-center gap-2 min-w-0">
+                <button id="back-btn" onclick="showHomeView()" class="hidden p-2.5 -ml-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Terug naar overzicht">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                
+                <!-- 3 Hoofdknoppen bovenin: Koran, Gebedstijden, Salah -->
+                <div id="main-nav-buttons" class="flex items-center gap-1.5">
+                    <button id="nav-quran-btn" onclick="switchMainSection('quran')" class="h-10 px-3 rounded-xl bg-emerald-700 dark:bg-emerald-600 text-white flex items-center gap-1.5 shadow-sm active:scale-95 transition font-semibold text-xs" aria-label="Koran">
+                        <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+                        <span>Koran</span>
+                    </button>
+                    <button id="nav-prayer-btn" onclick="switchMainSection('prayer')" class="h-10 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 flex items-center gap-1.5 active:scale-95 transition font-semibold text-xs" aria-label="Gebedstijden">
+                        <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
+                        <span>Tijden</span>
+                    </button>
+                    <button id="nav-guide-btn" onclick="switchMainSection('guide')" class="h-10 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 flex items-center gap-1.5 active:scale-95 transition font-semibold text-xs" aria-label="Salah">
+                        <i data-lucide="list-checks" class="w-4 h-4 shrink-0"></i>
+                        <span>Salah</span>
+                    </button>
+                </div>
+
+                <!-- Titel in leesweergave -->
+                <div id="header-title-area" class="hidden flex items-center gap-2.5 truncate">
+                    <div class="truncate">
+                        <h1 id="header-main-title" class="font-bold text-base tracking-tight truncate">Al-Koran</h1>
+                        <p id="header-sub-title" class="text-xs text-stone-500 dark:text-stone-400 truncate">114 Soera's</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rechts: Actieknoppen (Favoriet in leesweergave, Instellingen, Dark Mode) -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Favorieten-knop op de leespagina -->
+                <button id="reader-fav-btn" onclick="toggleCurrentSurahFavorite()" class="hidden p-2.5 rounded-xl text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Soera opslaan als favoriet">
+                    <i id="reader-fav-icon" data-lucide="heart" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Instellingen knop -->
+                <button onclick="toggleFontDrawer()" class="p-2.5 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Instellingen">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Donkere modus schakelaar -->
+                <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Donkere modus wisselen">
+                    <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- UITKLAPBARE INSTELLINGENBALK (Tekstgrootte, Reciteur, Vertaling & Opslag) -->
+        <div id="font-drawer" class="hidden max-w-2xl mx-auto mt-3 pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Arabische tekstgrootte</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="changeFontSize(-2)" class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-center font-bold text-sm active:scale-95">A-</button>
+                    <span id="font-size-label" class="text-xs font-semibold w-10 text-center">28px</span>
+                    <button onclick="changeFontSize(2)" class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-center font-bold text-base active:scale-95">A+</button>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-medium text-stone-500 dark:text-stone-400 shrink-0">Reciteur</span>
+                <select id="reciter-select" onchange="changeReciter(this.value)" class="text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded-xl px-3 py-2 border border-stone-200/80 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="ar.alafasy">Mishary Rashid Alafasy</option>
+                    <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
+                </select>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Nederlandse vertaling tonen</span>
+                <button id="toggle-translation-btn" onclick="toggleTranslation()" class="w-11 h-6 rounded-full bg-emerald-600 relative transition-colors">
+                    <span id="toggle-translation-dot" class="block w-4 h-4 rounded-full bg-white shadow transform translate-x-6 transition-transform"></span>
+                </button>
+            </div>
+            <!-- Subtiele opslag-indicatie (alleen zichtbaar wanneer er favorieten zijn opgeslagen) -->
+            <div id="storage-info-row" class="hidden pt-2 border-t border-stone-200/60 dark:border-stone-800/60 flex items-center justify-between text-[11px] text-stone-400 dark:text-stone-500">
+                <span>Lokale offline opslag (favorieten)</span>
+                <span id="storage-size-label" class="font-medium">0 KB</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- HOOFDINHOUD -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 pb-32">
+
+        <!-- VIEW 1: STARTSCHERM (OVERZICHT & ZOEKEN) -->
+        <section id="home-view" class="space-y-4">
+            
+            <!-- Welkomstbanner -->
+            <div class="bg-gradient-to-br from-emerald-800 to-teal-900 dark:from-emerald-900 dark:to-stone-900 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+                <div class="relative z-10">
+                    <p class="text-emerald-200 text-xs font-medium uppercase tracking-wider mb-1">Assalamu Alaikum</p>
+                    <h2 class="text-xl font-bold mb-1">Lees & Luister naar de Koran</h2>
+                    <p class="text-emerald-100/80 text-xs leading-relaxed">Sla je favoriete soera's op en luister ongestoord zonder onderbrekingen.</p>
+                </div>
+                <div class="arabic-text text-6xl text-white/10 absolute -bottom-2 right-4 pointer-events-none select-none">القرآن</div>
+            </div>
+
+            <!-- Zoekbalk + Compacte Filterknop (alleen zichtbaar op Alle Soera's) -->
+            <div class="flex items-center gap-2 relative">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        oninput="filterSurahs()" 
+                        placeholder="Zoek op naam of nummer..." 
+                        class="w-full pl-10 pr-8 py-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/40 shadow-xs transition"
+                    >
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Compacte filterknop met icoon (wordt zichtbaar bij tabblad 'all') -->
+                <div id="verse-filter-wrapper" class="hidden shrink-0 relative">
+                    <button 
+                        id="verse-filter-btn" 
+                        type="button"
+                        onclick="toggleVerseFilterMenu(event)" 
+                        aria-label="Filter op aantal verzen"
+                        class="w-11 h-11 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 flex items-center justify-center shadow-xs hover:bg-stone-50 dark:hover:bg-stone-800 active:scale-95 transition relative"
+                    >
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        <span id="filter-active-dot" class="hidden w-2 h-2 rounded-full bg-amber-500 absolute top-2 right-2"></span>
+                    </button>
+
+                    <!-- Uitklapbaar filtermenu met volledige tekst -->
+                    <div id="verse-filter-menu" class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl py-1.5 z-40">
+                        <div class="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">Aantal verzen</div>
+                        <button type="button" onclick="selectVerseFilter('all')" data-filter="all" class="filter-option w-full text-left px-3.5 py-2.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/40">
+                            <span>Alle verzen</span>
+                            <i data-lucide="check" class="w-3.5 h-3.5 check-icon"></i>
+                        </button>
+                        <button type="button" onclick="selectVerseFilter('short')" data-filter="short" class="filter-option w-full text-left px-3.5 py-2.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            <span>Kort (&lt; 15)</span>
+                            <i data-lucide="check" class="w-3.5 h-3.5 check-icon hidden"></i>
+                        </button>
+                        <button type="button" onclick="selectVerseFilter('medium-short')" data-filter="medium-short" class="filter-option w-full text-left px-3.5 py-2.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            <span>Middel-kort (15–50)</span>
+                            <i data-lucide="check" class="w-3.5 h-3.5 check-icon hidden"></i>
+                        </button>
+                        <button type="button" onclick="selectVerseFilter('medium-long')" data-filter="medium-long" class="filter-option w-full text-left px-3.5 py-2.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            <span>Middel-lang (51–100)</span>
+                            <i data-lucide="check" class="w-3.5 h-3.5 check-icon hidden"></i>
+                        </button>
+                        <button type="button" onclick="selectVerseFilter('long')" data-filter="long" class="filter-option w-full text-left px-3.5 py-2.5 text-xs font-medium flex items-center justify-between hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300">
+                            <span>Lang (&gt; 100)</span>
+                            <i data-lucide="check" class="w-3.5 h-3.5 check-icon hidden"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabbladen: Mijn Favorieten (standaard actief) & Alle Soera's -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-stone-200/70 dark:bg-stone-900 rounded-2xl">
+                <button id="tab-fav" onclick="switchTab('favorites')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i>
+                    <span>Mijn Favorieten</span>
+                    <span id="fav-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">0</span>
+                </button>
+                <button id="tab-all" onclick="switchTab('all')" class="py-2.5 px-3 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition flex items-center justify-center gap-1.5">
+                    <span id="tab-all-label">Alle Soera's</span>
+                    <span id="tab-all-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-400">114</span>
+                </button>
+            </div>
+
+            <!-- Laadindicator -->
+            <div id="surah-loader" class="py-16 text-center space-y-3">
+                <div class="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <p class="text-sm text-stone-500 dark:text-stone-400">Soera's ophalen...</p>
+            </div>
+
+            <!-- Lege staat voor favorieten -->
+            <div id="empty-favorites-msg" class="hidden py-14 px-6 text-center bg-white dark:bg-stone-900 rounded-2xl border border-stone-200/70 dark:border-stone-800 space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="heart" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-semibold text-sm">Nog geen favoriete soera's</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">Tik op het hartje naast een soera om deze hier direct bovenaan op te slaan.</p>
+            </div>
+
+            <!-- Lijst met Soera's -->
+            <div id="surah-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- VIEW 2: LEESPAGINA (VERZEN & TRANSLITERATIE) -->
+        <section id="reader-view" class="hidden space-y-4">
+            
+            <!-- Soera Kopkaart -->
+            <div id="surah-banner" class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 text-center space-y-2 shadow-xs">
+                <p id="banner-arabic" class="arabic-text text-3xl font-bold text-emerald-800 dark:text-emerald-400"></p>
+                <h2 id="banner-english" class="text-lg font-bold"></h2>
+                <p id="banner-meta" class="text-xs text-stone-500 dark:text-stone-400"></p>
+                
+                <div class="pt-2 flex items-center justify-center gap-2">
+                    <button onclick="playSurahFromStart()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        <span>Beluister gehele soera</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bismillah (voor alle soera's behalve Al-Fatiha [1] en At-Tawbah [9]) -->
+            <div id="bismillah-card" class="hidden py-3 text-center">
+                <p class="arabic-text text-2xl text-stone-700 dark:text-stone-300">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+                <p class="text-xs text-stone-400 dark:text-stone-500 mt-1">In de naam van Allah, de Meest Barmhartige, de Meest Genadevolle</p>
+            </div>
+
+            <!-- Laadindicator voor verzen -->
+            <div id="verses-loader" class="py-16 text-center space-y-3">
+                <div class="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <p class="text-sm text-stone-500 dark:text-stone-400">Verzen, transliteratie & audio laden...</p>
+            </div>
+
+            <!-- Lijst met verzen -->
+            <div id="verses-container" class="space-y-3.5"></div>
+        </section>
+
+        <!-- VIEW 3: GEBEDSTIJDEN -->
+        <section id="prayer-view" class="hidden space-y-4">
+            <div class="bg-gradient-to-br from-emerald-800 to-teal-900 dark:from-emerald-900 dark:to-stone-900 rounded-2xl p-5 text-white shadow-md space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-emerald-200 text-xs font-medium uppercase tracking-wider">Dagelijkse Gebedstijden</p>
+                        <h2 id="prayer-location-title" class="text-xl font-bold mt-0.5">Locatie ophalen...</h2>
+                        <p id="prayer-date-subtitle" class="text-emerald-100/80 text-xs mt-0.5">Vandaag</p>
+                    </div>
+                    <button onclick="useCurrentGPSLocation(true)" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition shrink-0" title="Gebruik huidige locatie" aria-label="Gebruik huidige locatie">
+                        <i data-lucide="navigation" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Zoek op plaatsnaam -->
+                <form onsubmit="searchPrayerCity(event)" class="flex items-center gap-2 pt-1">
+                    <div class="relative flex-1">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-emerald-200/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="city-search-input"
+                            placeholder="Zoek plaatsnaam (bijv. Amsterdam, Rotterdam)"
+                            class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/15 placeholder-emerald-100/70 text-white text-xs border border-white/20 focus:outline-none focus:bg-white/20"
+                        >
+                    </div>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-xs shadow-xs active:scale-95 transition shrink-0">
+                        Zoek
+                    </button>
+                </form>
+            </div>
+
+            <!-- Laadindicator gebedstijden -->
+            <div id="prayer-loader" class="hidden py-12 text-center space-y-2">
+                <div class="w-7 h-7 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <p class="text-xs text-stone-500 dark:text-stone-400">Gebedstijden laden...</p>
+            </div>
+
+            <!-- Overzicht van de 5 gebeden -->
+            <div id="prayer-times-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- VIEW 4: SALAH & WASSING (WOEDOE) -->
+        <section id="guide-view" class="hidden space-y-4 pb-8">
+            <!-- Sub-navigatie binnen Salah: Het Gebed (Salah) vs. De Wassing (Woedoe) -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-stone-200/70 dark:bg-stone-900 rounded-2xl">
+                <button id="subtab-salah" onclick="switchGuideSubTab('salah')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Het Gebed (Salah)</span>
+                </button>
+                <button id="subtab-wudu" onclick="switchGuideSubTab('wudu')" class="py-2.5 px-3 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
+                    <span>De Wassing (Woedoe)</span>
+                </button>
+            </div>
+
+            <!-- SUBVIEW A: HET GEBED (SALAH) -->
+            <div id="guide-salah-content" class="space-y-4">
+                <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Eenvoudige Gids</span>
+                    <h2 class="text-xl font-bold mt-0.5">Het Gebed (Salah) in 9 Stappen</h2>
+                    <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">Volg deze eenvoudige stappen en tik op het geluidsicoon om de uitspraak van de Tashahhud te beluisteren.</p>
+                </div>
+
+                <div id="salah-steps-list" class="space-y-3"></div>
+            </div>
+
+            <!-- SUBVIEW B: DE WASSING (KLEINE & GROTE WASSING) -->
+            <div id="guide-wudu-content" class="hidden space-y-4">
+                <div class="bg-white dark:bg-stone-900 rounded-2xl p-5 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-3">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Reiniging voor het gebed</span>
+                        <h2 class="text-xl font-bold mt-0.5">De Wassing (Woedoe & Ghoesl)</h2>
+                        <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">Kies hieronder tussen de kleine wassing en de grote wassing.</p>
+                    </div>
+
+                    <!-- Keuzeknoppen Kleine vs. Grote wassing -->
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button id="wudu-type-small" onclick="switchWuduType('small')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow-xs transition">
+                            Kleine wassing (Woedoe)
+                        </button>
+                        <button id="wudu-type-large" onclick="switchWuduType('large')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition">
+                            Grote wassing (Ghoesl)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Wanneer welke wassing + stappenlijst -->
+                <div id="wudu-info-card" class="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60 rounded-2xl p-4 space-y-1.5"></div>
+                <div id="wudu-steps-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- VASTE AUDIOSPELER ONDERAAN HET SCHERM -->
+    <div id="audio-player-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 px-4 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg">
+        <div class="max-w-2xl mx-auto space-y-2">
+            
+            <!-- Voortgangsbalk -->
+            <div class="w-full bg-stone-200 dark:bg-stone-800 h-1 rounded-full overflow-hidden">
+                <div id="audio-progress-bar" class="bg-emerald-600 h-full w-0 transition-all duration-200"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+                <!-- Info over huidig vers + klikbare reciteur-wissel -->
+                <div class="min-w-0 flex-1">
+                    <p id="player-surah-name" class="text-xs font-bold truncate">Al-Fatiha</p>
+                    <div class="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                        <span id="player-verse-info" class="shrink-0">Vers 1 van 7</span>
+                        <span>•</span>
+                        <button onclick="cycleReciter()" class="truncate text-emerald-700 dark:text-emerald-400 font-medium hover:underline flex items-center gap-1" title="Tik om van reciteur te wisselen">
+                            <span id="player-reciter-name" class="truncate">M. Alafasy</span>
+                            <i data-lucide="refresh-cw" class="w-2.5 h-2.5 shrink-0"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bedieningsknoppen -->
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <!-- Herhaalmodus (Soera herhalen / Vers herhalen / Doorlopend naar volgende favoriet) -->
+                    <button id="repeat-btn" onclick="cycleRepeatMode()" class="p-2.5 rounded-xl text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition relative" aria-label="Herhalen" title="Herhaalmodus wisselen">
+                        <i id="repeat-icon" data-lucide="repeat" class="w-4 h-4"></i>
+                        <span id="repeat-badge" class="hidden absolute top-1 right-1 text-[9px] font-bold bg-emerald-600 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center">1</span>
+                    </button>
+
+                    <!-- Vorig vers -->
+                    <button onclick="prevVerse()" class="p-2.5 rounded-xl text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Vorig vers">
+                        <i data-lucide="skip-back" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Afspelen / Pauzeren -->
+                    <button id="play-pause-btn" onclick="togglePlayPause()" class="w-11 h-11 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shadow-md active:scale-95 transition" aria-label="Afspelen of pauzeren">
+                        <i id="play-pause-icon" data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                    </button>
+
+                    <!-- Volgend vers -->
+                    <button onclick="nextVerse()" class="p-2.5 rounded-xl text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 active:scale-95 transition" aria-label="Volgend vers">
+                        <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Speler sluiten -->
+                    <button onclick="stopAndClosePlayer()" class="p-2 rounded-xl text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 active:scale-95 transition" aria-label="Sluit speler">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MELDING TOAST (Vervangt alert()) -->
+    <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+        Opgeslagen in favorieten
+    </div>
+
+    <!-- Verborgen HTML5 Audio Element -->
+    <audio id="quran-audio" preload="auto"></audio>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Persistentie-laag (Firestore + IndexedDB fallback) voor Google Sites sandbox
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mykoran-pwa';
+
+        function openIDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) return resolve(null);
+                const req = indexedDB.open('MyKoranPersistentDB', 1);
+                req.onupgradeneeded = () => {
+                    req.result.createObjectStore('kv');
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        async function idbGet(key) {
+            try {
+                const idb = await openIDB();
+                if (!idb) return null;
+                return await new Promise((resolve) => {
+                    const tx = idb.transaction('kv', 'readonly');
+                    const req = tx.objectStore('kv').get(key);
+                    req.onsuccess = () => resolve(req.result ?? null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) { return null; }
+        }
+
+        async function idbSet(key, val) {
+            try {
+                const idb = await openIDB();
+                if (!idb) return;
+                await new Promise((resolve) => {
+                    const tx = idb.transaction('kv', 'readwrite');
+                    tx.objectStore('kv').put(val, key);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+        }
+
+        window.persistUserState = async function(stateObj) {
+            await idbSet('user_prefs', stateObj);
+            if (!db || !currentUser) return;
+            try {
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'preferences');
+                await setDoc(ref, {
+                    favorites: stateObj.favorites || [],
+                    prayerCity: stateObj.prayerCity || '',
+                    prayerCoords: stateObj.prayerCoords || null,
+                    prayerNotifications: stateObj.prayerNotifications || { Fajr: false, Dhuhr: false, Asr: false, Maghrib: false, Isha: false },
+                    fontSize: stateObj.fontSize || 28,
+                    reciter: stateObj.reciter || 'ar.alafasy',
+                    showTranslation: stateObj.showTranslation !== false,
+                    theme: stateObj.theme || 'light',
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {}
+        };
+
+        window.loadPersistentState = async function() {
+            const localIDB = await idbGet('user_prefs');
+            if (localIDB && typeof window.applyRestoredState === 'function') {
+                window.applyRestoredState(localIDB);
+            }
+
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, async (user) => {
+                        currentUser = user;
+                        if (!user) return;
+                        try {
+                            const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'preferences');
+                            const snap = await getDoc(ref);
+                            if (snap.exists() && typeof window.applyRestoredState === 'function') {
+                                window.applyRestoredState(snap.data());
+                            } else if (localIDB) {
+                                await window.persistUserState(localIDB);
+                            }
+                        } catch (e) {}
+                    });
+                }
+            } catch (e) {}
+        };
+    </script>
+
+    <script>
+        // Lees eventuele favorieten direct uit URL-hash / query (overleeft iframe-reloads)
+        function readFavoritesFromURL() {
+            try {
+                const rawHash = (window.location.hash || '').replace(/^#/, '');
+                const params = new URLSearchParams(rawHash || window.location.search);
+                const favParam = params.get('fav');
+                if (!favParam) return [];
+                return favParam
+                    .split(',')
+                    .map(n => parseInt(n.trim(), 10))
+                    .filter(n => !isNaN(n) && n >= 1 && n <= 114);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function syncFavoritesToURL(favList) {
+            try {
+                const params = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+                if (favList.length > 0) {
+                    params.set('fav', favList.join(','));
+                } else {
+                    params.delete('fav');
+                }
+                const nextHash = params.toString();
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', nextHash ? `#${nextHash}` : window.location.pathname + window.location.search);
+                } else {
+                    window.location.hash = nextHash;
+                }
+            } catch (e) {}
+        }
+
+        // Globale applicatie-status
+        let allSurahs = [];
+        const storedLocalFavs = JSON.parse(localStorage.getItem('quran_favorites') || '[]');
+        const urlFavs = readFavoritesFromURL();
+        let favorites = [...new Set([...storedLocalFavs, ...urlFavs])];
+        if (favorites.length > 0) {
+            localStorage.setItem('quran_favorites', JSON.stringify(favorites));
+            syncFavoritesToURL(favorites);
+        }
+        let favoriteSurahData = JSON.parse(localStorage.getItem('quran_fav_data') || '{}');
+        let activeTab = 'favorites';
+        let activeMainSection = 'quran';
+        let activeGuideSubTab = 'salah';
+        let activeWuduType = 'small';
+        let verseFilter = 'all';
+        let currentSurah = null;
+        let currentVerses = [];
+        let currentVerseIndex = 0;
+        let isPlaying = false;
+        let repeatMode = 'none'; // 'none' | 'surah' | 'verse'
+        let fontSize = parseInt(localStorage.getItem('quran_font_size') || '28', 10);
+        let currentReciter = localStorage.getItem('quran_reciter') || 'ar.alafasy';
+        let showTranslation = localStorage.getItem('quran_show_translation') !== 'false';
+
+        // Notificatie-instellingen per gebed (standaard alles UIT)
+        const DEFAULT_PRAYER_NOTIFICATIONS = {
+            Fajr: false,
+            Dhuhr: false,
+            Asr: false,
+            Maghrib: false,
+            Isha: false
+        };
+        let prayerNotifications = Object.assign(
+            {},
+            DEFAULT_PRAYER_NOTIFICATIONS,
+            JSON.parse(localStorage.getItem('prayer_notifications') || '{}')
+        );
+        let lastPrayerTimingsData = null;
+        let lastPrayerLocationLabel = '';
+        let lastPrayerDateStr = '';
+        let notifiedPrayerKeysToday = {};
+        let prayerNotificationInterval = null;
+        let swRegistration = null;
+
+        const RECITERS = {
+            'ar.alafasy': { id: 'ar.alafasy', label: 'Mishary Rashid Alafasy', shortLabel: 'M. Alafasy' },
+            'ar.husary': { id: 'ar.husary', label: 'Mahmoud Khalil Al-Husary', shortLabel: 'M. Al-Husary' }
+        };
+
+        const PRAYER_META = [
+            { key: 'Fajr', name: 'Fadjr', rakaat: '2 Rak’aht', recitation: 'loud', recitationLabel: 'Hardop' },
+            { key: 'Dhuhr', name: 'Duhr', rakaat: '4 Rak’aht', recitation: 'soft', recitationLabel: 'Zachtop' },
+            { key: 'Asr', name: '’Asr', rakaat: '4 Rak’aht', recitation: 'soft', recitationLabel: 'Zachtop' },
+            { key: 'Maghrib', name: 'Maghrib', rakaat: '3 Rak’aht', recitation: 'mixed', recitationLabel: 'Eerste 2 hardop, laatste zachtop' },
+            { key: 'Isha', name: 'Isja', rakaat: '4 Rak’aht', recitation: 'mixed', recitationLabel: 'Eerste 2 hardop, laatste 2 zachtop' }
+        ];
+
+        const audioEl = document.getElementById('quran-audio');
+
+        function saveAllState() {
+            syncFavoritesToURL(favorites);
+            const payload = {
+                favorites,
+                prayerCity: localStorage.getItem('prayer_city') || '',
+                prayerCoords: JSON.parse(localStorage.getItem('prayer_coords') || 'null'),
+                prayerNotifications,
+                fontSize,
+                reciter: currentReciter,
+                showTranslation,
+                theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+            };
+            if (typeof window.persistUserState === 'function') {
+                window.persistUserState(payload);
+            }
+        }
+
+        window.applyRestoredState = function(data) {
+            if (!data) return;
+            if (Array.isArray(data.favorites)) {
+                favorites = [...new Set([...favorites, ...data.favorites])];
+                localStorage.setItem('quran_favorites', JSON.stringify(favorites));
+                syncFavoritesToURL(favorites);
+                updateFavoriteBadge();
+                updateReaderFavIcon();
+                renderSurahList();
+                favorites.forEach(num => {
+                    if (!favoriteSurahData[num]) cacheSurahOffline(num);
+                });
+            }
+            if (data.prayerCity) {
+                localStorage.setItem('prayer_city', data.prayerCity);
+            }
+            if (data.prayerCoords) {
+                localStorage.setItem('prayer_coords', JSON.stringify(data.prayerCoords));
+            }
+            if (data.prayerNotifications && typeof data.prayerNotifications === 'object') {
+                prayerNotifications = Object.assign({}, DEFAULT_PRAYER_NOTIFICATIONS, data.prayerNotifications);
+                localStorage.setItem('prayer_notifications', JSON.stringify(prayerNotifications));
+                if (lastPrayerTimingsData) {
+                    renderPrayerTimings(lastPrayerTimingsData, lastPrayerLocationLabel, lastPrayerDateStr);
+                }
+            }
+            if (typeof data.fontSize === 'number') {
+                fontSize = data.fontSize;
+                localStorage.setItem('quran_font_size', fontSize);
+            }
+            if (data.reciter && RECITERS[data.reciter]) {
+                currentReciter = data.reciter;
+                localStorage.setItem('quran_reciter', currentReciter);
+            }
+            if (typeof data.showTranslation === 'boolean') {
+                showTranslation = data.showTranslation;
+                localStorage.setItem('quran_show_translation', showTranslation);
+            }
+            applyPreferencesToUI();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            applyPreferencesToUI();
+            updateFavoriteBadge();
+            updateStorageIndicator();
+            renderSalahSteps();
+            renderWuduGuide();
+            fetchSurahList();
+            setupAudioListeners();
+            initIOSNotificationServiceWorker();
+            startPrayerNotificationWatcher();
+            if (typeof window.loadPersistentState === 'function') {
+                window.loadPersistentState();
+            }
+            lucide.createIcons();
+        });
+
+        /**
+         * IOS-GEOPTIMALISEERDE NOTIFICATIES (PWA Service Worker + Web Notifications + Chime)
+         */
+        async function initIOSNotificationServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            try {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('notificationclick', (event) => {
+                        event.notification.close();
+                        event.waitUntil(
+                            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+                                if (clients.length > 0) return clients[0].focus();
+                                return self.clients.openWindow('./');
+                            })
+                        );
+                    });
+                `;
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                swRegistration = await navigator.serviceWorker.register(swUrl);
+            } catch (e) {
+                // In sommige sandboxed iframes is Blob SW beperkt; we vallen dan automatisch terug op window.Notification
+            }
+        }
+
+        function playGentlePrayerChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+                    gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.16 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.65);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.16);
+                    osc.stop(now + idx * 0.16 + 0.7);
+                });
+            } catch (e) {}
+        }
+
+        async function triggerPrayerAlert(prayerMeta, timeStr) {
+            const title = `Gebedstijd: ${prayerMeta.name}`;
+            const body = `Het is ${timeStr} — tijd voor het ${prayerMeta.name}-gebed (${prayerMeta.rakaat}).`;
+
+            playGentlePrayerChime();
+            showToast(`🕌 Tijd voor ${prayerMeta.name} (${timeStr})`);
+
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+            const options = {
+                body,
+                tag: `salah-${prayerMeta.key}`,
+                renotify: true,
+                silent: false
+            };
+
+            try {
+                if (swRegistration && typeof swRegistration.showNotification === 'function') {
+                    await swRegistration.showNotification(title, options);
+                } else {
+                    new Notification(title, options);
+                }
+            } catch (e) {
+                try { new Notification(title, options); } catch (err) {}
+            }
+        }
+
+        async function togglePrayerNotification(prayerKey, prayerName) {
+            const currentlyEnabled = Boolean(prayerNotifications[prayerKey]);
+
+            if (!currentlyEnabled) {
+                // Ontgrendel Web Audio op iOS tijdens gebruikersinteractie zodat de beltoon altijd werkt
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        const ctx = new AudioCtx();
+                        if (ctx.state === 'suspended') await ctx.resume();
+                    }
+                } catch (e) {}
+
+                // Probeer optioneel systeem-notificatie buiten cross-origin iframe, zonder te blokkeren bij iframe-restrictie
+                const isInIframe = window.self !== window.top;
+                if (!isInIframe && 'Notification' in window && Notification.permission === 'default') {
+                    try {
+                        await Notification.requestPermission();
+                    } catch (e) {}
+                }
+
+                prayerNotifications[prayerKey] = true;
+                showToast(`Melding voor ${prayerName} ingeschakeld`);
+            } else {
+                prayerNotifications[prayerKey] = false;
+                showToast(`Melding voor ${prayerName} uitgeschakeld`);
+            }
+
+            localStorage.setItem('prayer_notifications', JSON.stringify(prayerNotifications));
+            saveAllState();
+
+            if (lastPrayerTimingsData) {
+                renderPrayerTimings(lastPrayerTimingsData, lastPrayerLocationLabel, lastPrayerDateStr);
+            }
+        }
+
+        function exportSelectedPrayersToICS() {
+            if (!lastPrayerTimingsData) {
+                showToast('Gebedstijden zijn nog niet geladen');
+                return;
+            }
+
+            const enabledPrayers = PRAYER_META.filter(p => prayerNotifications[p.key]);
+            const targetPrayers = enabledPrayers.length > 0 ? enabledPrayers : PRAYER_META;
+
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const dateCompact = `${yyyy}${mm}${dd}`;
+
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Al-Koran Web-App//Gebedstijden//NL',
+                'CALSCALE:GREGORIAN'
+            ];
+
+            targetPrayers.forEach(p => {
+                const rawTime = (lastPrayerTimingsData[p.key] || '').split(' ')[0];
+                const [hh, min] = rawTime.split(':');
+                if (!hh || !min) return;
+
+                const startStr = `${dateCompact}T${hh.padStart(2, '0')}${min.padStart(2, '0')}00`;
+                const endMinTotal = parseInt(hh, 10) * 60 + parseInt(min, 10) + 15;
+                const endH = String(Math.floor(endMinTotal / 60) % 24).padStart(2, '0');
+                const endM = String(endMinTotal % 60).padStart(2, '0');
+                const endStr = `${dateCompact}T${endH}${endM}00`;
+
+                lines.push(
+                    'BEGIN:VEVENT',
+                    `UID:salah-${p.key}-${dateCompact}@mykoran`,
+                    `DTSTAMP:${dateCompact}T000000Z`,
+                    `DTSTART:${startStr}`,
+                    `DTEND:${endStr}`,
+                    `SUMMARY:Gebedstijd: ${p.name} (${p.rakaat})`,
+                    `DESCRIPTION:${p.name} - ${p.rakaat} (${p.recitationLabel}) in ${lastPrayerLocationLabel}`,
+                    'BEGIN:VALARM',
+                    'TRIGGER:-PT0M',
+                    'ACTION:DISPLAY',
+                    `DESCRIPTION:Tijd voor ${p.name}`,
+                    'END:VALARM',
+                    'END:VEVENT'
+                );
+            });
+
+            lines.push('END:VCALENDAR');
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gebedstijden-${dateCompact}.ics`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(enabledPrayers.length > 0
+                ? `${enabledPrayers.length} geselecteerde gebed(en) klaar voor iPhone Agenda`
+                : 'Alle 5 gebedstijden klaar voor iPhone Agenda');
+        }
+
+        function startPrayerNotificationWatcher() {
+            if (prayerNotificationInterval) clearInterval(prayerNotificationInterval);
+
+            const checkPrayers = () => {
+                if (!lastPrayerTimingsData) return;
+                const now = new Date();
+                const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const currentHM = `${hh}:${mm}`;
+
+                for (const p of PRAYER_META) {
+                    if (!prayerNotifications[p.key]) continue;
+                    const prayerTime = (lastPrayerTimingsData[p.key] || '').split(' ')[0];
+                    const uniqueTriggerId = `${dateKey}_${p.key}_${prayerTime}`;
+                    if (prayerTime === currentHM && !notifiedPrayerKeysToday[uniqueTriggerId]) {
+                        notifiedPrayerKeysToday[uniqueTriggerId] = true;
+                        triggerPrayerAlert(p, prayerTime);
+                    }
+                }
+            };
+
+            checkPrayers();
+            prayerNotificationInterval = setInterval(checkPrayers, 10000);
+        }
+
+        document.addEventListener('click', () => {
+            const menu = document.getElementById('verse-filter-menu');
+            if (menu && !menu.classList.contains('hidden')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('quran_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcon(false);
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('quran_theme', isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+            saveAllState();
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('theme-icon');
+            if (!icon) return;
+            icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function toggleFontDrawer() {
+            const drawer = document.getElementById('font-drawer');
+            drawer.classList.toggle('hidden');
+            updateStorageIndicator();
+        }
+
+        function applyPreferencesToUI() {
+            document.getElementById('font-size-label').textContent = `${fontSize}px`;
+            const reciterSelect = document.getElementById('reciter-select');
+            if (reciterSelect) {
+                reciterSelect.value = RECITERS[currentReciter] ? currentReciter : 'ar.alafasy';
+            }
+            updateReciterPlayerLabel();
+            updateTranslationToggleUI();
+        }
+
+        function changeFontSize(delta) {
+            fontSize = Math.min(44, Math.max(20, fontSize + delta));
+            localStorage.setItem('quran_font_size', fontSize);
+            document.getElementById('font-size-label').textContent = `${fontSize}px`;
+            document.querySelectorAll('.verse-arabic').forEach(el => {
+                el.style.fontSize = `${fontSize}px`;
+            });
+            saveAllState();
+        }
+
+        function changeReciter(newReciter) {
+            if (!RECITERS[newReciter]) return;
+            currentReciter = newReciter;
+            localStorage.setItem('quran_reciter', currentReciter);
+            updateReciterPlayerLabel();
+            saveAllState();
+
+            if (currentSurah) {
+                const resumeIndex = currentVerseIndex;
+                const wasPlaying = isPlaying;
+                openSurah(currentSurah.number, currentSurah.englishName, currentSurah.name, {
+                    autoPlayIndex: wasPlaying ? resumeIndex : null
+                });
+            }
+            showToast(`Reciteur: ${RECITERS[currentReciter].label}`);
+        }
+
+        function cycleReciter() {
+            const keys = Object.keys(RECITERS);
+            const nextKey = keys[(keys.indexOf(currentReciter) + 1) % keys.length];
+            const selectEl = document.getElementById('reciter-select');
+            if (selectEl) selectEl.value = nextKey;
+            changeReciter(nextKey);
+        }
+
+        function updateReciterPlayerLabel() {
+            const el = document.getElementById('player-reciter-name');
+            if (el) {
+                el.textContent = (RECITERS[currentReciter] || RECITERS['ar.alafasy']).shortLabel;
+            }
+        }
+
+        function toggleTranslation() {
+            showTranslation = !showTranslation;
+            localStorage.setItem('quran_show_translation', showTranslation);
+            updateTranslationToggleUI();
+            document.querySelectorAll('.verse-translation').forEach(el => {
+                el.classList.toggle('hidden', !showTranslation);
+            });
+            saveAllState();
+        }
+
+        function updateTranslationToggleUI() {
+            const btn = document.getElementById('toggle-translation-btn');
+            const dot = document.getElementById('toggle-translation-dot');
+            if (showTranslation) {
+                btn.classList.remove('bg-stone-300', 'dark:bg-stone-700');
+                btn.classList.add('bg-emerald-600');
+                dot.classList.remove('translate-x-1');
+                dot.classList.add('translate-x-6');
+            } else {
+                btn.classList.remove('bg-emerald-600');
+                btn.classList.add('bg-stone-300', 'dark:bg-stone-700');
+                dot.classList.remove('translate-x-6');
+                dot.classList.add('translate-x-1');
+            }
+        }
+
+        function updateStorageIndicator() {
+            const row = document.getElementById('storage-info-row');
+            const label = document.getElementById('storage-size-label');
+            if (!row || !label) return;
+
+            const savedKeys = Object.keys(favoriteSurahData).filter(k => favorites.includes(Number(k)));
+            if (savedKeys.length === 0) {
+                row.classList.add('hidden');
+                return;
+            }
+
+            let totalBytes = 0;
+            for (const key of savedKeys) {
+                const serialized = JSON.stringify(favoriteSurahData[key]);
+                totalBytes += new Blob([serialized]).size;
+            }
+
+            const formattedSize = totalBytes < 1024
+                ? `${totalBytes} B`
+                : totalBytes < 1024 * 1024
+                    ? `${(totalBytes / 1024).toFixed(1)} KB`
+                    : `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+
+            label.textContent = `${savedKeys.length} soera('s) • ${formattedSize}`;
+            row.classList.remove('hidden');
+        }
+
+        async function cacheSurahOffline(surahNumber) {
+            try {
+                const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,nl.asad,en.transliteration`);
+                const data = await res.json();
+                if (data.code === 200 && Array.isArray(data.data) && data.data.length >= 3) {
+                    favoriteSurahData[surahNumber] = {
+                        savedAt: Date.now(),
+                        editions: data.data
+                    };
+                    localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
+                    updateStorageIndicator();
+                }
+            } catch (e) {}
+        }
+
+        function removeSurahOfflineCache(surahNumber) {
+            if (favoriteSurahData[surahNumber]) {
+                delete favoriteSurahData[surahNumber];
+                localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
+                updateStorageIndicator();
+            }
+        }
+
+        function switchMainSection(section) {
+            activeMainSection = section;
+            const homeView = document.getElementById('home-view');
+            const readerView = document.getElementById('reader-view');
+            const prayerView = document.getElementById('prayer-view');
+            const guideView = document.getElementById('guide-view');
+            const backBtn = document.getElementById('back-btn');
+            const navButtons = document.getElementById('main-nav-buttons');
+            const titleArea = document.getElementById('header-title-area');
+            const favBtn = document.getElementById('reader-fav-btn');
+
+            backBtn.classList.add('hidden');
+            navButtons.classList.remove('hidden');
+            titleArea.classList.add('hidden');
+            favBtn.classList.add('hidden');
+
+            homeView.classList.toggle('hidden', section !== 'quran');
+            prayerView.classList.toggle('hidden', section !== 'prayer');
+            guideView.classList.toggle('hidden', section !== 'guide');
+            readerView.classList.add('hidden');
+
+            const activeClasses = ['bg-emerald-700', 'dark:bg-emerald-600', 'text-white', 'shadow-sm'];
+            const inactiveClasses = ['bg-stone-100', 'dark:bg-stone-800', 'text-stone-600', 'dark:text-stone-300', 'hover:bg-stone-200', 'dark:hover:bg-stone-700'];
+
+            ['quran', 'prayer', 'guide'].forEach(key => {
+                const btn = document.getElementById(`nav-${key}-btn`);
+                if (!btn) return;
+                if (key === section) {
+                    btn.classList.remove(...inactiveClasses);
+                    btn.classList.add(...activeClasses);
+                } else {
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                }
+            });
+
+            if (section === 'prayer') {
+                initPrayerTimes();
+            } else if (section === 'guide') {
+                renderSalahSteps();
+                renderWuduGuide();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function switchGuideSubTab(subTab) {
+            activeGuideSubTab = subTab;
+            const salahBtn = document.getElementById('subtab-salah');
+            const wuduBtn = document.getElementById('subtab-wudu');
+            const salahContent = document.getElementById('guide-salah-content');
+            const wuduContent = document.getElementById('guide-wudu-content');
+
+            const activeCls = "py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 shadow-xs transition flex items-center justify-center gap-1.5";
+            const inactiveCls = "py-2.5 px-3 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition flex items-center justify-center gap-1.5";
+
+            if (subTab === 'salah') {
+                salahBtn.className = activeCls;
+                wuduBtn.className = inactiveCls;
+                salahContent.classList.remove('hidden');
+                wuduContent.classList.add('hidden');
+            } else {
+                wuduBtn.className = activeCls;
+                salahBtn.className = inactiveCls;
+                wuduContent.classList.remove('hidden');
+                salahContent.classList.add('hidden');
+                renderWuduGuide();
+            }
+            lucide.createIcons();
+        }
+
+        function switchWuduType(type) {
+            activeWuduType = type;
+            const smallBtn = document.getElementById('wudu-type-small');
+            const largeBtn = document.getElementById('wudu-type-large');
+
+            const activeCls = "py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-700 text-white shadow-xs transition";
+            const inactiveCls = "py-2.5 px-3 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 transition";
+
+            if (type === 'small') {
+                smallBtn.className = activeCls;
+                largeBtn.className = inactiveCls;
+            } else {
+                largeBtn.className = activeCls;
+                smallBtn.className = inactiveCls;
+            }
+            renderWuduGuide();
+        }
+
+        function initPrayerTimes() {
+            const savedCity = localStorage.getItem('prayer_city');
+            const savedCoords = JSON.parse(localStorage.getItem('prayer_coords') || 'null');
+
+            if (savedCity) {
+                document.getElementById('city-search-input').value = savedCity;
+                fetchPrayerTimesByCity(savedCity);
+            } else if (savedCoords && savedCoords.lat && savedCoords.lon) {
+                fetchPrayerTimesByCoords(savedCoords.lat, savedCoords.lon);
+            } else {
+                useCurrentGPSLocation(false);
+            }
+        }
+
+        function useCurrentGPSLocation(forceRefresh = true) {
+            if (forceRefresh) {
+                localStorage.removeItem('prayer_city');
+                localStorage.removeItem('prayer_coords');
+                document.getElementById('city-search-input').value = '';
+            }
+
+            document.getElementById('prayer-loader').classList.remove('hidden');
+
+            if (!navigator.geolocation) {
+                detectLocationByIP(forceRefresh);
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    const cityLabel = await reverseGeocodeCity(lat, lon);
+                    const coords = { lat, lon, label: cityLabel };
+                    localStorage.setItem('prayer_coords', JSON.stringify(coords));
+                    fetchPrayerTimesByCoords(lat, lon, cityLabel);
+                },
+                () => {
+                    detectLocationByIP(forceRefresh);
+                },
+                { enableHighAccuracy: false, timeout: 6000, maximumAge: 3600000 }
+            );
+        }
+
+        async function detectLocationByIP(showFeedback = false) {
+            try {
+                const res = await fetch('https://ipwho.is/');
+                const data = await res.json();
+                if (data && data.success && data.latitude && data.longitude) {
+                    const label = data.city || data.region || 'Huidige locatie';
+                    const coords = { lat: data.latitude, lon: data.longitude, label };
+                    localStorage.setItem('prayer_coords', JSON.stringify(coords));
+                    fetchPrayerTimesByCoords(data.latitude, data.longitude, label);
+                    return;
+                }
+            } catch (e) {}
+
+            const fallbackCity = localStorage.getItem('prayer_city') || 'Schiedam';
+            if (showFeedback) {
+                showToast('Automatische locatie niet beschikbaar, standaard op ' + fallbackCity);
+            }
+            fetchPrayerTimesByCity(fallbackCity);
+        }
+
+        async function reverseGeocodeCity(lat, lon) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
+                const data = await res.json();
+                const addr = data && data.address;
+                if (addr) {
+                    return addr.city || addr.town || addr.village || addr.municipality || 'Huidige locatie';
+                }
+            } catch (e) {}
+            return 'Huidige locatie';
+        }
+
+        function searchPrayerCity(event) {
+            event.preventDefault();
+            const input = document.getElementById('city-search-input');
+            const city = input.value.trim();
+            if (!city) return;
+            localStorage.setItem('prayer_city', city);
+            saveAllState();
+            fetchPrayerTimesByCity(city);
+        }
+
+        async function fetchPrayerTimesByCoords(lat, lon, customLabel = null) {
+            const loader = document.getElementById('prayer-loader');
+            loader.classList.remove('hidden');
+            try {
+                const today = new Date();
+                const timestamp = Math.floor(today.getTime() / 1000);
+                const res = await fetch(`https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lon}&method=3`);
+                const data = await res.json();
+                if (data.code === 200) {
+                    const savedCoords = JSON.parse(localStorage.getItem('prayer_coords') || 'null');
+                    const cityName = customLabel || (savedCoords && savedCoords.label) || data.data.meta.timezone.split('/').pop().replace(/_/g, ' ') || 'Huidige locatie';
+                    renderPrayerTimings(data.data.timings, cityName, data.data.date.readable);
+                } else {
+                    showToast('Kon gebedstijden niet laden');
+                }
+            } catch (e) {
+                showToast('Kon gebedstijden niet laden');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        async function fetchPrayerTimesByCity(city) {
+            const loader = document.getElementById('prayer-loader');
+            loader.classList.remove('hidden');
+            try {
+                const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(city)}`);
+                const geoData = await geoRes.json();
+
+                if (Array.isArray(geoData) && geoData.length > 0) {
+                    const place = geoData[0];
+                    const cleanName = place.display_name.split(',')[0].trim() || city;
+                    const lat = parseFloat(place.lat);
+                    const lon = parseFloat(place.lon);
+                    localStorage.setItem('prayer_city', cleanName);
+                    localStorage.setItem('prayer_coords', JSON.stringify({ lat, lon, label: cleanName }));
+                    await fetchPrayerTimesByCoords(lat, lon, cleanName);
+                    return;
+                }
+
+                const res = await fetch(`https://api.aladhan.com/v1/timingsByAddress?address=${encodeURIComponent(city)}&method=3`);
+                const data = await res.json();
+                if (data.code === 200) {
+                    renderPrayerTimings(data.data.timings, city, data.data.date.readable);
+                } else {
+                    showToast('Plaatsnaam niet gevonden');
+                }
+            } catch (e) {
+                showToast('Fout bij ophalen gebedstijden');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function renderRecitationBadge(prayer) {
+            if (prayer.recitation === 'loud') {
+                return `
+                    <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400" title="Hardop reciteren">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        <span>${prayer.recitationLabel}</span>
+                    </span>
+                `;
+            }
+            if (prayer.recitation === 'soft') {
+                return `
+                    <span class="inline-flex items-center gap-1 text-[11px] font-medium text-stone-400 dark:text-stone-500" title="Zachtop reciteren">
+                        <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+                        <span>${prayer.recitationLabel}</span>
+                    </span>
+                `;
+            }
+            return `
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-stone-400" title="${prayer.recitationLabel}">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400"></i>
+                    <span>/</span>
+                    <i data-lucide="volume-x" class="w-3.5 h-3.5 text-stone-400"></i>
+                    <span class="truncate">${prayer.recitationLabel}</span>
+                </span>
+            `;
+        }
+
+        function renderPrayerTimings(timings, locationLabel, dateStr) {
+            lastPrayerTimingsData = timings;
+            lastPrayerLocationLabel = locationLabel;
+            lastPrayerDateStr = dateStr;
+
+            document.getElementById('prayer-location-title').textContent = locationLabel;
+            document.getElementById('prayer-date-subtitle').textContent = dateStr;
+
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            let nextPrayerKey = null;
+
+            for (const p of PRAYER_META) {
+                const rawTime = (timings[p.key] || '').split(' ')[0];
+                const [hh, mm] = rawTime.split(':').map(Number);
+                if (!isNaN(hh) && !isNaN(mm)) {
+                    const prayerMinutes = hh * 60 + mm;
+                    if (prayerMinutes > currentMinutes) {
+                        nextPrayerKey = p.key;
+                        break;
+                    }
+                }
+            }
+            if (!nextPrayerKey) {
+                nextPrayerKey = PRAYER_META[0].key;
+            }
+
+            const listEl = document.getElementById('prayer-times-list');
+            listEl.innerHTML = PRAYER_META.map(p => {
+                const isNext = p.key === nextPrayerKey;
+                const isNotifOn = Boolean(prayerNotifications[p.key]);
+                const cleanTime = (timings[p.key] || '--:--').split(' ')[0];
+                return `
+                    <div class="${isNext
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-2 border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15'
+                        : 'bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800'
+                    } rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 shadow-xs transition">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-base ${isNext ? 'text-emerald-900 dark:text-emerald-200' : 'text-stone-900 dark:text-stone-100'}">${p.name}</span>
+                                <span class="text-[11px] font-medium text-stone-400 dark:text-stone-500">• ${p.rakaat}</span>
+                                ${isNext ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-700 dark:bg-emerald-600 text-white">Volgende</span>` : ''}
+                            </div>
+                            <div class="mt-1">
+                                ${renderRecitationBadge(p)}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="text-lg font-bold tabular-nums ${isNext ? 'text-emerald-800 dark:text-emerald-300' : 'text-emerald-700 dark:text-emerald-400'}">${cleanTime}</span>
+                            <button
+                                type="button"
+                                onclick="togglePrayerNotification('${p.key}', '${p.name}')"
+                                aria-label="Melding voor ${p.name} ${isNotifOn ? 'uitschakelen' : 'inschakelen'}"
+                                title="Melding bij ${p.name} (${isNotifOn ? 'Aan' : 'Uit'})"
+                                class="w-9 h-9 rounded-xl flex items-center justify-center active:scale-90 transition ${isNotifOn
+                                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white shadow-xs'
+                                    : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:hover:text-stone-300'
+                                }"
+                            >
+                                <i data-lucide="${isNotifOn ? 'bell-ring' : 'bell-off'}" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('') + `
+                <div class="pt-1">
+                    <button
+                        type="button"
+                        onclick="exportSelectedPrayersToICS()"
+                        class="w-full py-3 px-4 rounded-2xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200/80 dark:border-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center justify-center gap-2 shadow-2xs active:scale-[0.99] transition"
+                    >
+                        <i data-lucide="calendar-plus" class="w-4 h-4 text-emerald-700 dark:text-emerald-400"></i>
+                        <span>Zet meldingen in iPhone Agenda (werkt ook als app dicht is)</span>
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const tabFav = document.getElementById('tab-fav');
+            const tabAll = document.getElementById('tab-all');
+            const filterWrapper = document.getElementById('verse-filter-wrapper');
+
+            if (tab === 'favorites') {
+                tabFav.className = "py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 shadow-xs transition flex items-center justify-center gap-1.5";
+                tabAll.className = "py-2.5 px-3 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition flex items-center justify-center gap-1.5";
+                filterWrapper.classList.add('hidden');
+                const menu = document.getElementById('verse-filter-menu');
+                if (menu) menu.classList.add('hidden');
+            } else {
+                tabAll.className = "py-2.5 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 shadow-xs transition flex items-center justify-center gap-1.5";
+                tabFav.className = "py-2.5 px-3 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition flex items-center justify-center gap-1.5";
+                filterWrapper.classList.remove('hidden');
+            }
+            renderSurahList();
+            lucide.createIcons();
+        }
+
+        function toggleVerseFilterMenu(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('verse-filter-menu');
+            menu.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        function selectVerseFilter(filterValue) {
+            verseFilter = filterValue;
+            const dot = document.getElementById('filter-active-dot');
+            if (verseFilter === 'all') {
+                dot.classList.add('hidden');
+            } else {
+                dot.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.filter-option').forEach(btn => {
+                const isSelected = btn.getAttribute('data-filter') === verseFilter;
+                const check = btn.querySelector('.check-icon');
+                if (isSelected) {
+                    btn.classList.add('text-emerald-700', 'dark:text-emerald-400', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+                    btn.classList.remove('text-stone-700', 'dark:text-stone-300');
+                    if (check) check.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('text-emerald-700', 'dark:text-emerald-400', 'bg-emerald-50/60', 'dark:bg-emerald-950/40');
+                    btn.classList.add('text-stone-700', 'dark:text-stone-300');
+                    if (check) check.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('verse-filter-menu').classList.add('hidden');
+            renderSurahList();
+        }
+
+        function matchesVerseFilter(ayahCount) {
+            switch (verseFilter) {
+                case 'short': return ayahCount < 15;
+                case 'medium-short': return ayahCount >= 15 && ayahCount <= 50;
+                case 'medium-long': return ayahCount >= 51 && ayahCount <= 100;
+                case 'long': return ayahCount > 100;
+                default: return true;
+            }
+        }
+
+        function filterSurahs() {
+            const query = document.getElementById('search-input').value.trim();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', query.length === 0);
+            renderSurahList();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderSurahList();
+        }
+
+        function updateAllTabLabel(count, isFiltered) {
+            const labelEl = document.getElementById('tab-all-label');
+            const countEl = document.getElementById('tab-all-count');
+            if (!labelEl || !countEl) return;
+            labelEl.textContent = isFiltered ? "Soera's" : "Alle Soera's";
+            countEl.textContent = String(count);
+        }
+
+        function renderSurahList() {
+            const listContainer = document.getElementById('surah-list');
+            const emptyFavMsg = document.getElementById('empty-favorites-msg');
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const isFiltered = query.length > 0 || verseFilter !== 'all';
+
+            const allMatchingSurahs = allSurahs.filter(surah => {
+                const matchesSearch =
+                    !query ||
+                    surah.englishName.toLowerCase().includes(query) ||
+                    surah.englishNameTranslation.toLowerCase().includes(query) ||
+                    surah.name.includes(query) ||
+                    String(surah.number) === query;
+
+                const matchesVerses = matchesVerseFilter(surah.numberOfAyahs);
+                return matchesSearch && matchesVerses;
+            });
+
+            updateAllTabLabel(allMatchingSurahs.length, isFiltered);
+
+            let filtered = activeTab === 'favorites'
+                ? allMatchingSurahs.filter(s => favorites.includes(s.number))
+                : allMatchingSurahs;
+
+            if (activeTab === 'favorites' && filtered.length === 0 && !query) {
+                emptyFavMsg.classList.remove('hidden');
+                listContainer.innerHTML = '';
+                return;
+            } else {
+                emptyFavMsg.classList.add('hidden');
+            }
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="py-12 text-center text-stone-400 text-sm">
+                        Geen soera's gevonden voor "${query || 'dit filter'}".
+                    </div>`;
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map(surah => {
+                const isFav = favorites.includes(surah.number);
+                const isOfflineCached = Boolean(favoriteSurahData[surah.number]);
+                const revelationDutch = surah.revelationType === 'Meccan' ? 'Mekkaans' : 'Medineesch';
+                return `
+                    <div onclick="openSurah(${surah.number}, '${surah.englishName.replace(/'/g, "\\'")}', '${surah.name}')" 
+                         class="group bg-white dark:bg-stone-900 hover:bg-emerald-50/40 dark:hover:bg-stone-800/80 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition shadow-2xs">
+                        
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/60 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${surah.number}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h3 class="font-bold text-sm text-stone-900 dark:text-stone-100 truncate">${surah.englishName}</h3>
+                                    ${isOfflineCached ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-medium shrink-0">Offline</span>` : ''}
+                                </div>
+                                <p class="text-xs text-stone-500 dark:text-stone-400 truncate">${surah.englishNameTranslation} • ${revelationDutch} • ${surah.numberOfAyahs} verzen</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="arabic-text text-xl text-emerald-800 dark:text-emerald-400 font-bold">${surah.name}</span>
+                            <button onclick="toggleFavorite(event, ${surah.number})" 
+                                    class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-90" 
+                                    aria-label="Favoriet wisselen">
+                                <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-stone-300 dark:text-stone-600'}"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleFavorite(event, surahNumber) {
+            event.stopPropagation();
+            const index = favorites.indexOf(surahNumber);
+            if (index === -1) {
+                favorites.push(surahNumber);
+                cacheSurahOffline(surahNumber);
+                showToast('Toegevoegd aan favorieten & offline opgeslagen');
+            } else {
+                favorites.splice(index, 1);
+                removeSurahOfflineCache(surahNumber);
+                showToast('Verwijderd uit favorieten');
+            }
+            localStorage.setItem('quran_favorites', JSON.stringify(favorites));
+            saveAllState();
+            updateFavoriteBadge();
+            updateReaderFavIcon();
+            renderSurahList();
+        }
+
+        function toggleCurrentSurahFavorite() {
+            if (!currentSurah) return;
+            const surahNumber = currentSurah.number;
+            const index = favorites.indexOf(surahNumber);
+            if (index === -1) {
+                favorites.push(surahNumber);
+                cacheSurahOffline(surahNumber);
+                showToast('Soera opgeslagen in favorieten');
+            } else {
+                favorites.splice(index, 1);
+                removeSurahOfflineCache(surahNumber);
+                showToast('Verwijderd uit favorieten');
+            }
+            localStorage.setItem('quran_favorites', JSON.stringify(favorites));
+            saveAllState();
+            updateFavoriteBadge();
+            updateReaderFavIcon();
+            if (activeTab === 'favorites') renderSurahList();
+        }
+
+        function updateFavoriteBadge() {
+            document.getElementById('fav-count-badge').textContent = favorites.length;
+        }
+
+        function updateReaderFavIcon() {
+            const icon = document.getElementById('reader-fav-icon');
+            if (!icon || !currentSurah) return;
+            const isFav = favorites.includes(currentSurah.number);
+            if (isFav) {
+                icon.classList.add('text-rose-500', 'fill-rose-500');
+            } else {
+                icon.classList.remove('text-rose-500', 'fill-rose-500');
+            }
+        }
+
+        async function openSurah(surahNumber, englishName, arabicName, options = {}) {
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('prayer-view').classList.add('hidden');
+            document.getElementById('guide-view').classList.add('hidden');
+            document.getElementById('reader-view').classList.remove('hidden');
+
+            document.getElementById('back-btn').classList.remove('hidden');
+            document.getElementById('main-nav-buttons').classList.add('hidden');
+            document.getElementById('header-title-area').classList.remove('hidden');
+            document.getElementById('reader-fav-btn').classList.remove('hidden');
+
+            document.getElementById('header-main-title').textContent = englishName;
+            document.getElementById('header-sub-title').textContent = `Soera ${surahNumber}`;
+            document.getElementById('banner-arabic').textContent = arabicName;
+            document.getElementById('banner-english').textContent = englishName;
+            document.getElementById('banner-meta').textContent = 'Laden...';
+
+            document.getElementById('bismillah-card').classList.toggle('hidden', surahNumber === 1 || surahNumber === 9);
+
+            const versesContainer = document.getElementById('verses-container');
+            const versesLoader = document.getElementById('verses-loader');
+            versesContainer.innerHTML = '';
+            versesLoader.classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const metaFromList = allSurahs.find(s => s.number === surahNumber) || {};
+            currentSurah = {
+                number: surahNumber,
+                englishName: englishName,
+                name: arabicName,
+                englishNameTranslation: metaFromList.englishNameTranslation || '',
+                numberOfAyahs: metaFromList.numberOfAyahs || 0
+            };
+            updateReaderFavIcon();
+
+            try {
+                const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,nl.asad,en.transliteration`);
+                const data = await res.json();
+
+                if (data.code === 200 && Array.isArray(data.data) && data.data.length >= 3) {
+                    if (favorites.includes(surahNumber)) {
+                        favoriteSurahData[surahNumber] = { savedAt: Date.now(), editions: data.data };
+                        localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
+                        updateStorageIndicator();
+                    }
+                    renderVersesFromEditions(data.data, versesLoader, versesContainer, options);
+                    return;
+                }
+                throw new Error('Ongeldige API-respons');
+            } catch (err) {
+                const offlinePack = favoriteSurahData[surahNumber];
+                if (offlinePack && Array.isArray(offlinePack.editions) && offlinePack.editions.length >= 3) {
+                    renderVersesFromEditions(offlinePack.editions, versesLoader, versesContainer, options);
+                    showToast('Offline versie van favoriete soera geopend');
+                } else {
+                    versesLoader.innerHTML = `<p class="text-sm text-rose-500">Kon de verzen niet laden. Controleer je internetverbinding.</p>`;
+                }
+            }
+        }
+
+        function renderVersesFromEditions(editions, versesLoader, versesContainer, options = {}) {
+            const arabicAyahs = editions[0].ayahs;
+            const dutchAyahs = editions[1].ayahs;
+            const translitAyahs = editions[2].ayahs;
+            const revType = editions[0].revelationType === 'Meccan' ? 'Mekkaans' : 'Medineesch';
+
+            currentSurah.englishNameTranslation = editions[0].englishNameTranslation || currentSurah.englishNameTranslation;
+            currentSurah.numberOfAyahs = arabicAyahs.length;
+
+            document.getElementById('banner-meta').textContent =
+                `${currentSurah.englishNameTranslation} • ${revType} • ${arabicAyahs.length} verzen`;
+
+            currentVerses = arabicAyahs.map((ayah, idx) => ({
+                numberInSurah: ayah.numberInSurah,
+                globalNumber: ayah.number,
+                arabic: ayah.text,
+                transliteration: translitAyahs[idx] ? translitAyahs[idx].text : '',
+                dutch: dutchAyahs[idx] ? dutchAyahs[idx].text : '',
+                audioUrl: `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`
+            }));
+
+            versesLoader.classList.add('hidden');
+
+            versesContainer.innerHTML = currentVerses.map((v, idx) => `
+                <article id="verse-card-${idx}" class="verse-active bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
+                    <div class="flex items-center justify-between border-b border-stone-100 dark:border-stone-800/80 pb-2.5">
+                        <span class="inline-flex items-center justify-center px-2.5 h-7 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-xs font-bold">
+                            ${currentSurah.number}:${v.numberInSurah}
+                        </span>
+                        <button onclick="playVerse(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold active:scale-95 transition" aria-label="Speel vers ${v.numberInSurah} af">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                            <span>Luister</span>
+                        </button>
+                    </div>
+
+                    <p class="verse-arabic arabic-text text-right text-stone-900 dark:text-stone-100 font-normal" style="font-size: ${fontSize}px;">
+                        ${v.arabic}
+                    </p>
+
+                    ${v.transliteration ? `
+                        <p class="text-xs sm:text-sm font-medium text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
+                            ${v.transliteration}
+                        </p>
+                    ` : ''}
+
+                    <p class="verse-translation text-sm text-stone-600 dark:text-stone-400 leading-relaxed ${showTranslation ? '' : 'hidden'}">
+                        ${v.dutch}
+                    </p>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+
+            if (typeof options.autoPlayIndex === 'number' && currentVerses[options.autoPlayIndex]) {
+                playVerse(options.autoPlayIndex);
+            }
+        }
+
+        function showHomeView() {
+            document.getElementById('reader-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('back-btn').classList.add('hidden');
+            document.getElementById('main-nav-buttons').classList.remove('hidden');
+            document.getElementById('header-title-area').classList.add('hidden');
+            document.getElementById('reader-fav-btn').classList.add('hidden');
+            currentSurah = null;
+            renderSurahList();
+        }
+
+        function playSurahFromStart() {
+            if (!currentVerses.length) return;
+            playVerse(0);
+        }
+
+        function playVerse(index) {
+            if (index < 0 || index >= currentVerses.length) return;
+
+            currentVerseIndex = index;
+            const verse = currentVerses[index];
+
+            document.getElementById('audio-player-bar').classList.remove('hidden');
+            document.getElementById('player-surah-name').textContent = `${currentSurah.number}. ${currentSurah.englishName}`;
+            document.getElementById('player-verse-info').textContent = `Vers ${verse.numberInSurah} van ${currentVerses.length}`;
+            updateReciterPlayerLabel();
+
+            highlightActiveVerse(index);
+
+            audioEl.src = verse.audioUrl;
+            audioEl.play().then(() => {
+                isPlaying = true;
+                updatePlayPauseIcon();
+            }).catch(() => {
+                showToast('Kon audio niet afspelen. Controleer verbinding.');
+            });
+        }
+
+        function togglePlayPause() {
+            if (!audioEl.src && currentVerses.length > 0) {
+                playVerse(0);
+                return;
+            }
+            if (audioEl.paused) {
+                audioEl.play();
+                isPlaying = true;
+            } else {
+                audioEl.pause();
+                isPlaying = false;
+            }
+            updatePlayPauseIcon();
+        }
+
+        function prevVerse() {
+            if (currentVerseIndex > 0) {
+                playVerse(currentVerseIndex - 1);
+            }
+        }
+
+        function nextVerse() {
+            if (currentVerseIndex < currentVerses.length - 1) {
+                playVerse(currentVerseIndex + 1);
+            } else if (repeatMode === 'surah') {
+                playVerse(0);
+            } else {
+                stopPlayback();
+            }
+        }
+
+        function stopPlayback() {
+            audioEl.pause();
+            audioEl.currentTime = 0;
+            isPlaying = false;
+            updatePlayPauseIcon();
+            document.getElementById('audio-progress-bar').style.width = '0%';
+            clearActiveVerseHighlight();
+        }
+
+        function stopAndClosePlayer() {
+            stopPlayback();
+            audioEl.removeAttribute('src');
+            document.getElementById('audio-player-bar').classList.add('hidden');
+        }
+
+        function cycleRepeatMode() {
+            if (repeatMode === 'none') {
+                repeatMode = 'surah';
+                showToast('Herhaal hele soera aan');
+            } else if (repeatMode === 'surah') {
+                repeatMode = 'verse';
+                showToast('Herhaal huidig vers aan');
+            } else {
+                repeatMode = 'none';
+                showToast('Herhalen uit');
+            }
+            updateRepeatUI();
+        }
+
+        function updateRepeatUI() {
+            const btn = document.getElementById('repeat-btn');
+            const badge = document.getElementById('repeat-badge');
+
+            btn.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+            badge.classList.add('hidden');
+
+            if (repeatMode === 'surah') {
+                btn.classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+            } else if (repeatMode === 'verse') {
+                btn.classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+                badge.classList.remove('hidden');
+            }
+        }
+
+        function updatePlayPauseIcon() {
+            const icon = document.getElementById('play-pause-icon');
+            if (!icon) return;
+            icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+            lucide.createIcons();
+        }
+
+        function highlightActiveVerse(index) {
+            clearActiveVerseHighlight();
+            const card = document.getElementById(`verse-card-${index}`);
+            if (card) {
+                card.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50/30', 'dark:bg-emerald-950/20');
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function clearActiveVerseHighlight() {
+            document.querySelectorAll('[id^="verse-card-"]').forEach(el => {
+                el.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50/30', 'dark:bg-emerald-950/20');
+            });
+        }
+
+        function setupAudioListeners() {
+            audioEl.addEventListener('timeupdate', () => {
+                if (!audioEl.duration) return;
+                const pct = (audioEl.currentTime / audioEl.duration) * 100;
+                document.getElementById('audio-progress-bar').style.width = `${pct}%`;
+            });
+
+            audioEl.addEventListener('ended', () => {
+                if (repeatMode === 'verse') {
+                    audioEl.currentTime = 0;
+                    audioEl.play();
+                } else if (currentVerseIndex < currentVerses.length - 1) {
+                    playVerse(currentVerseIndex + 1);
+                } else if (repeatMode === 'surah') {
+                    playVerse(0);
+                } else {
+                    stopPlayback();
+                }
+            });
+
+            audioEl.addEventListener('play', () => {
+                isPlaying = true;
+                updatePlayPauseIcon();
+            });
+
+            audioEl.addEventListener('pause', () => {
+                isPlaying = false;
+                updatePlayPauseIcon();
+            });
+        }
+
+        /**
+         * SALAH STAPPENPLAN RENDEREN
+         */
+        function renderSalahSteps() {
+            const steps = [
+                {
+                    step: 1,
+                    title: 'Het gebed beginnen',
+                    action: 'Ga richting Mekka staan, kijk naar de grond, hef beide handen tot aan je oren en zeg (als twee losse woorden):',
+                    phrases: [
+                        {
+                            translit: 'Allahoe Akbar',
+                            meaning: 'Allah is de grootste.'
+                        }
+                    ]
+                },
+                {
+                    step: 2,
+                    title: 'Koran recitatie (Qijam)',
+                    action: 'Plaats je rechterhand over je linkerhand en reciteer de verplichte opening van de Koran:',
+                    phrases: [
+                        {
+                            translit: 'Reciteer Soera Al-Fatiha (verplicht in elke Rak’ah) + in de eerste 2 Rak’aht nog een extra soera naar keuze (bijv. Al-Ikhlas).',
+                            meaning: 'Bij de 3e en 4e Rak’ah lees je alleen Soera Al-Fatiha.'
+                        }
+                    ]
+                },
+                {
+                    step: 3,
+                    title: 'Roekoe (buiging)',
+                    action: 'Buig voorover met je handen op je knieën en je rug recht. Zeg bij het buigen "Allahoe Akbar" en in de buiging 3 keer:',
+                    phrases: [
+                        {
+                            translit: 'Soebhana rabbi-al ’adiem (3x)',
+                            meaning: 'Heilig is mijn Heer de grote!'
+                        }
+                    ]
+                },
+                {
+                    step: 4,
+                    title: 'Staande houding',
+                    action: 'Kom weer helemaal rechtop staan terwijl je zegt "Sami allahoe liman hamidah" en zeg daarna staand:',
+                    phrases: [
+                        {
+                            translit: 'Sami allahoe liman hamidah. Rabbana wa lakal hamd.',
+                            meaning: 'Allah verhoort hem die Hem looft. Onze Heer, alle lof zij U.'
+                        }
+                    ]
+                },
+                {
+                    step: 5,
+                    title: 'Sadjdah (knielende houding)',
+                    action: 'Zeg "Allahoe Akbar" en kniel met voorhoofd, neus, handen, knieën en tenen op de grond (ellebogen los van de grond). Zeg 3 keer:',
+                    phrases: [
+                        {
+                            translit: 'Soebhana rabbi-al a’la (3x)',
+                            meaning: 'Heilig is mijn Heer, de allerhoogste.'
+                        }
+                    ]
+                },
+                {
+                    step: 6,
+                    title: 'Zittende houding',
+                    action: 'Zeg "Allahoe Akbar", kom rechtop zitten en zeg:',
+                    phrases: [
+                        {
+                            translit: 'Rabbi Eghfirli warh’amnie',
+                            meaning: 'O mijn Heer! Vergeef me en heb genade met mij.'
+                        }
+                    ]
+                },
+                {
+                    step: 7,
+                    title: 'Tweede Sadjdah (knielende houding)',
+                    action: 'Zeg weer "Allahoe Akbar" en ga voor de tweede keer naar de knielende houding. Zeg 3 keer:',
+                    phrases: [
+                        {
+                            translit: 'Soebhana rabbi-al a’la (3x)',
+                            meaning: 'Heilig is mijn Heer, de allerhoogste.'
+                        }
+                    ]
+                },
+                {
+                    step: 8,
+                    title: 'Meerdere Rak’aht',
+                    action: 'Dit was de eerste Rak’ah. Ga voor de volgende Rak’ah weer staan met "Allahoe Akbar" en herhaal stap 2 t/m stap 7.',
+                    phrases: []
+                },
+                {
+                    step: 9,
+                    title: 'At-asjah-hoed & Tasliem (afsluiting)',
+                    action: 'Na iedere 2 Rak’aht en aan het einde blijf je zitten, wijs je met je rechter wijsvinger en zeg je:',
+                    phrases: [
+                        {
+                            translit: "At-tahiyyatu lillah, az-zakiyatu lillah, at-tayyibatu wa's-salawatu lillah. As-salamu 'alayka ayyuha'n-nabiyyu wa rahmatullahi wa barakatuh. As-salamu 'alayna wa 'ala 'ibadillahi's-salihin. Ashhadu an la ilaha illallah, wa ashhadu anna Muhammadan 'abduhu wa rasuluh.",
+                            meaning: 'Alle aanbidding komt Allah toe... Ik getuig dat er geen god is dan Allah en dat Mohammed zijn dienaar en boodschapper is.'
+                        },
+                        {
+                            translit: 'Draai daarna je hoofd eerst naar rechts en dan naar links en zeg beide keren: Assalamoe alaikoem wa rahmatoellah',
+                            meaning: 'Vrede zij met U en de genade van Allah (de vredeswens waarmee je het gebed afsluit).'
+                        }
+                    ]
+                }
+            ];
+
+            document.getElementById('salah-steps-list').innerHTML = steps.map(s => `
+                <article class="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-700 dark:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${s.step}</span>
+                        <h3 class="font-bold text-base text-stone-900 dark:text-stone-100">${s.title}</h3>
+                    </div>
+                    <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">${s.action}</p>
+                    ${s.phrases.map(p => `
+                        <div class="bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 rounded-xl p-3 space-y-1">
+                            <p class="text-sm font-semibold text-emerald-900 dark:text-emerald-200 leading-relaxed">${p.translit}</p>
+                            <p class="text-xs text-stone-500 dark:text-stone-400 italic">${p.meaning}</p>
+                        </div>
+                    `).join('')}
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        /**
+         * WASSING (KLEINE & GROTE WASSING) RENDEREN
+         */
+        function renderWuduGuide() {
+            const infoCard = document.getElementById('wudu-info-card');
+            const stepsList = document.getElementById('wudu-steps-list');
+            if (!infoCard || !stepsList) return;
+
+            const wuduData = {
+                small: {
+                    whenTitle: 'Wanneer doe je de kleine wassing (Woedoe)?',
+                    whenText: 'Vóór elk gebed (Salah) en bij het vasthouden van de Koran. Je kleine wassing wordt verbroken na toiletbezoek, het laten van een wind, diepe slaap of flauwvallen.',
+                    steps: [
+                        { step: 1, title: 'Intentie & Bismillah', desc: 'Neem in je hart de intentie om de wassing te verrichten en zeg zachtjes: "Bismillah" (In de naam van Allah).' },
+                        { step: 2, title: 'Handen wassen (3x)', desc: 'Was beide handen grondig tot en met de polsen (ook tussen de vingers).' },
+                        { step: 3, title: 'Mond & neus spoelen (3x)', desc: 'Spoel je mond met water, snuif tegelijkertijd water lichtjes in je neus en snuit dit met je linkerhand uit.' },
+                        { step: 4, title: 'Gezicht wassen (3x)', desc: 'Was je gehele gezicht van haargrens tot kin en van oor tot oor.' },
+                        { step: 5, title: 'Onderarmen wassen (3x)', desc: 'Was eerst je rechterarm en daarna je linkerarm vanaf de vingertoppen tot en met de ellebogen.' },
+                        { step: 6, title: 'Hoofd & oren vegen (1x)', desc: 'Veeg met natte handen over je hoofd (van voor naar achter en terug) en reinig de binnen- en buitenkant van je oren.' },
+                        { step: 7, title: 'Voeten wassen (3x)', desc: 'Was eerst je rechtervoet en daarna je linkervoet tot en met de enkels (inclusief tussen de tenen).' }
+                    ]
+                },
+                large: {
+                    whenTitle: 'Wanneer doe je de grote wassing (Ghoesl)?',
+                    whenText: 'Verplicht na geslachtsgemeenschap, een zaadlozing (ook tijdens slaap), en na het einde van de menstruatie of kraambloeding. Ook sterk aanbevolen (Soennah) op vrijdag vóór het vrijdaggebed.',
+                    steps: [
+                        { step: 1, title: 'Intentie & Bismillah', desc: 'Neem in je hart de intentie om de grote wassing (Ghoesl) te verrichten en zeg "Bismillah".' },
+                        { step: 2, title: 'Handen & schaamdelen wassen', desc: 'Was eerst je handen 3 keer en reinig daarna je geslachtsdelen grondig met je linkerhand.' },
+                        { step: 3, title: 'Kleine wassing (Woedoe)', desc: 'Verricht nu de volledige kleine wassing (stappen 2 t/m 6 van Woedoe). Je voeten kun je direct meewassen of als laatste.' },
+                        { step: 4, title: 'Water over het hoofd gieten (3x)', desc: 'Giet 3 keer water over je hoofd en masseer met je vingers tot het water de haarwortels bereikt.' },
+                        { step: 5, title: 'Gehele lichaam wassen', desc: 'Spoel het gehele lichaam grondig af met water — beginnend met de rechterkant en daarna de linkerkant — zodat geen enkel plekje (zoals navel of oksels) droog blijft.' }
+                    ]
+                }
+            };
+
+            const current = wuduData[activeWuduType];
+
+            infoCard.innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="info" class="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"></i>
+                    <div class="space-y-1">
+                        <h3 class="text-xs font-bold text-emerald-900 dark:text-emerald-200">${current.whenTitle}</h3>
+                        <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">${current.whenText}</p>
+                    </div>
+                </div>
+            `;
+
+            stepsList.innerHTML = current.steps.map(s => `
+                <article class="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 space-y-2 shadow-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-700 dark:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${s.step}</span>
+                        <h3 class="font-bold text-base text-stone-900 dark:text-stone-100">${s.title}</h3>
+                    </div>
+                    <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">${s.desc}</p>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        /**
+         * ALLE 114 SOERA'S OPHALEN BIJ OPSTARTEN
+         */
+        async function fetchSurahList() {
+            const loader = document.getElementById('surah-loader');
+            try {
+                const res = await fetch('https://api.alquran.cloud/v1/surah');
+                const data = await res.json();
+                if (data.code === 200) {
+                    allSurahs = data.data;
+                    localStorage.setItem('quran_surah_list', JSON.stringify(allSurahs));
+                    loader.classList.add('hidden');
+                    renderSurahList();
+                }
+            } catch (err) {
+                const cachedList = JSON.parse(localStorage.getItem('quran_surah_list') || '[]');
+                if (cachedList.length > 0) {
+                    allSurahs = cachedList;
+                    loader.classList.add('hidden');
+                    renderSurahList();
+                    showToast('Offline modus: opgeslagen lijst geladen');
+                } else {
+                    loader.innerHTML = `<p class="text-sm text-rose-500">Fout bij verbinden met AlQuran Cloud API.</p>`;
+                }
+            }
+        }
+
+        /**
+         * KORTE MELDING TONEN (TOAST)
+         */
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
