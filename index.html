@@ -2063,6 +2063,16 @@
             } else if (repeatMode === 'verse') {
                 btn.classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-950/50');
                 badge.classList.remove('hidden');
+            }
+        }
+
+        function updatePlayPauseIcon() {
+            const icon = document.getElementById('play-pause-icon');
+            if (!icon) return;
+            icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+            lucide.createIcons();
+        }
+
         function highlightActiveVerse(index, shouldScroll = true) {
             clearActiveVerseHighlight();
             const card = document.getElementById(`verse-card-${index}`);
