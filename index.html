@@ -50,7 +50,7 @@
 
         .arabic-text {
             font-family: 'Amiri', serif;
-            line-height: 2.15;
+            line-height: 1.95;
             direction: rtl;
         }
 
@@ -612,7 +612,10 @@
         let currentVerseIndex = 0;
         let isPlaying = false;
         let repeatMode = 'none'; // 'none' | 'surah' | 'verse'
-        let fontSize = parseInt(localStorage.getItem('quran_font_size') || '28', 10);
+        let isOverviewPlaylistMode = false; // true wanneer gestart via Play-knop in overzicht (blijft in overzicht & speelt volgende soera af)
+        let overviewPlaylistQueue = []; // lijst van { number, englishName, name } op basis van actief overzicht ('favorites' of 'all')
+        let overviewQueueIndex = -1;
+        let fontSize = parseInt(localStorage.getItem('quran_font_size') || '24', 10);
         let currentReciter = localStorage.getItem('quran_reciter') || 'ar.alafasy';
         let showTranslation = localStorage.getItem('quran_show_translation') !== 'false';
 
@@ -1076,17 +1079,61 @@
 
         async function cacheSurahOffline(surahNumber) {
             try {
-                const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,nl.asad,en.transliteration`);
-                const data = await res.json();
-                if (data.code === 200 && Array.isArray(data.data) && data.data.length >= 3) {
+                const pack = await fetchSurahWithDutchTranslation(surahNumber);
+                if (pack && Array.isArray(pack.editions) && pack.editions.length >= 3) {
                     favoriteSurahData[surahNumber] = {
                         savedAt: Date.now(),
-                        editions: data.data
+                        editions: pack.editions
                     };
                     localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
                     updateStorageIndicator();
                 }
             } catch (e) {}
+        }
+
+        async function fetchSurahWithDutchTranslation(surahNumber) {
+            // Haal Arabische tekst en transliteratie op via AlQuran Cloud
+            const baseRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,en.transliteration`);
+            const baseData = await baseRes.json();
+            if (baseData.code !== 200 || !Array.isArray(baseData.data) || baseData.data.length < 2) {
+                throw new Error('Kon basis-edities niet laden');
+            }
+
+            const arabicEdition = baseData.data[0];
+            const translitEdition = baseData.data[1];
+            let dutchAyahs = null;
+
+            // Primair: toegankelijke hedendaagse Nederlandse vertaling via QuranEnc (dutch_center)
+            try {
+                const encRes = await fetch(`https://quranenc.com/api/v1/translation/sura/dutch_center/${surahNumber}`);
+                const encData = await encRes.json();
+                if (encData && encData.result && Array.isArray(encData.result) && encData.result.length === arabicEdition.ayahs.length) {
+                    dutchAyahs = encData.result.map((item, idx) => ({
+                        numberInSurah: arabicEdition.ayahs[idx].numberInSurah,
+                        text: (item.translation || '').replace(/<[^>]*>/g, '').trim()
+                    }));
+                }
+            } catch (e) {}
+
+            // Fallback: Nederlandse vertaling via AlQuran Cloud (nl.asad)
+            if (!dutchAyahs) {
+                const nlRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/nl.asad`);
+                const nlData = await nlRes.json();
+                if (nlData.code === 200 && nlData.data && Array.isArray(nlData.data.ayahs)) {
+                    dutchAyahs = nlData.data.ayahs;
+                } else {
+                    dutchAyahs = arabicEdition.ayahs.map(a => ({ numberInSurah: a.numberInSurah, text: '' }));
+                }
+            }
+
+            const dutchEdition = {
+                identifier: 'nl.dutch_center',
+                ayahs: dutchAyahs
+            };
+
+            return {
+                editions: [arabicEdition, dutchEdition, translitEdition]
+            };
         }
 
         function removeSurahOfflineCache(surahNumber) {
@@ -1542,6 +1589,17 @@
                 ? allMatchingSurahs.filter(s => favorites.includes(s.number))
                 : allMatchingSurahs;
 
+            // Bewaar de zichtbare lijst in dezelfde volgorde voor doorlopend afspelen vanuit het overzicht
+            overviewPlaylistQueue = filtered.map(s => ({
+                number: s.number,
+                englishName: s.englishName,
+                name: s.name
+            }));
+            if (isOverviewPlaylistMode && currentSurah) {
+                const updatedIdx = overviewPlaylistQueue.findIndex(item => item.number === currentSurah.number);
+                overviewQueueIndex = updatedIdx;
+            }
+
             if (activeTab === 'favorites' && filtered.length === 0 && !query) {
                 emptyFavMsg.classList.remove('hidden');
                 listContainer.innerHTML = '';
@@ -1562,11 +1620,13 @@
                 const isFav = favorites.includes(surah.number);
                 const isOfflineCached = Boolean(favoriteSurahData[surah.number]);
                 const revelationDutch = surah.revelationType === 'Meccan' ? 'Mekkaans' : 'Medineesch';
+                const safeEngName = surah.englishName.replace(/'/g, "\\'");
+                const safeArName = surah.name.replace(/'/g, "\\'");
                 return `
-                    <div onclick="openSurah(${surah.number}, '${surah.englishName.replace(/'/g, "\\'")}', '${surah.name}')" 
-                         class="group bg-white dark:bg-stone-900 hover:bg-emerald-50/40 dark:hover:bg-stone-800/80 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition shadow-2xs">
+                    <div onclick="openSurah(${surah.number}, '${safeEngName}', '${safeArName}')" 
+                         class="group bg-white dark:bg-stone-900 hover:bg-emerald-50/40 dark:hover:bg-stone-800/80 border border-stone-200/80 dark:border-stone-800 rounded-2xl p-3.5 flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition shadow-2xs">
                         
-                        <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
                             <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/60 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">
                                 ${surah.number}
                             </div>
@@ -1579,9 +1639,14 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2.5 shrink-0">
-                            <span class="arabic-text text-xl text-emerald-800 dark:text-emerald-400 font-bold">${surah.name}</span>
-                            <button onclick="toggleFavorite(event, ${surah.number})" 
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="quickPlaySurah(event, ${surah.number}, '${safeEngName}', '${safeArName}')" 
+                                    class="p-2 rounded-xl text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition active:scale-90" 
+                                    title="Speel soera direct af"
+                                    aria-label="Speel ${surah.englishName} direct af">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            </button>
+                            <button type="button" onclick="toggleFavorite(event, ${surah.number})" 
                                     class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-90" 
                                     aria-label="Favoriet wisselen">
                                 <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-stone-300 dark:text-stone-600'}"></i>
@@ -1592,6 +1657,138 @@
             }).join('');
 
             lucide.createIcons();
+        }
+
+        async function quickPlaySurah(event, surahNumber, englishName, arabicName) {
+            event.stopPropagation();
+
+            // Bouw wachtrij op vanuit het actieve overzicht (Favorieten of Alle Soera's)
+            const queueSource = overviewPlaylistQueue.length > 0
+                ? overviewPlaylistQueue
+                : allSurahs.map(s => ({ number: s.number, englishName: s.englishName, name: s.name }));
+
+            const startIdx = queueSource.findIndex(item => item.number === surahNumber);
+            overviewPlaylistQueue = queueSource;
+            overviewQueueIndex = startIdx >= 0 ? startIdx : 0;
+            isOverviewPlaylistMode = true;
+
+            const targetMeta = overviewPlaylistQueue[overviewQueueIndex] || {
+                number: surahNumber,
+                englishName,
+                name: arabicName
+            };
+
+            showToast(`${targetMeta.englishName} afspelen...`);
+
+            try {
+                const pack = await loadSurahEditionsPack(targetMeta.number);
+                if (!pack || !Array.isArray(pack.editions) || pack.editions.length < 3) {
+                    showToast('Kon soera niet laden.');
+                    return;
+                }
+
+                const listMeta = allSurahs.find(s => s.number === targetMeta.number) || {};
+                currentSurah = {
+                    number: targetMeta.number,
+                    englishName: targetMeta.englishName,
+                    name: targetMeta.name,
+                    englishNameTranslation: listMeta.englishNameTranslation || '',
+                    numberOfAyahs: listMeta.numberOfAyahs || 0
+                };
+
+                currentVerses = buildVersesFromEditions(pack.editions, currentSurah);
+                if (currentVerses.length > 0) {
+                    playVerse(0);
+                }
+            } catch (e) {
+                showToast('Kon audio van soera niet laden.');
+            }
+        }
+
+        async function playNextOverviewSurahIfAvailable() {
+            if (!isOverviewPlaylistMode) return false;
+            if (!Array.isArray(overviewPlaylistQueue) || overviewPlaylistQueue.length === 0) {
+                isOverviewPlaylistMode = false;
+                return false;
+            }
+
+            const nextIndex = overviewQueueIndex + 1;
+            if (nextIndex >= overviewPlaylistQueue.length) {
+                // Einde van de lijst bereikt: niet herhalen
+                isOverviewPlaylistMode = false;
+                showToast('Einde van de soeralijst bereikt');
+                return false;
+            }
+
+            const nextItem = overviewPlaylistQueue[nextIndex];
+            overviewQueueIndex = nextIndex;
+            showToast(`Volgende: ${nextItem.englishName}`);
+
+            try {
+                const pack = await loadSurahEditionsPack(nextItem.number);
+                if (!pack || !Array.isArray(pack.editions) || pack.editions.length < 3) {
+                    isOverviewPlaylistMode = false;
+                    return false;
+                }
+
+                const listMeta = allSurahs.find(s => s.number === nextItem.number) || {};
+                currentSurah = {
+                    number: nextItem.number,
+                    englishName: nextItem.englishName,
+                    name: nextItem.name,
+                    englishNameTranslation: listMeta.englishNameTranslation || '',
+                    numberOfAyahs: listMeta.numberOfAyahs || 0
+                };
+
+                currentVerses = buildVersesFromEditions(pack.editions, currentSurah);
+                if (currentVerses.length > 0) {
+                    playVerse(0);
+                    return true;
+                }
+            } catch (e) {
+                showToast('Kon volgende soera niet laden');
+            }
+
+            isOverviewPlaylistMode = false;
+            return false;
+        }
+
+        async function loadSurahEditionsPack(surahNumber) {
+            try {
+                const pack = await fetchSurahWithDutchTranslation(surahNumber);
+                if (pack && Array.isArray(pack.editions) && pack.editions.length >= 3) {
+                    if (favorites.includes(surahNumber)) {
+                        favoriteSurahData[surahNumber] = { savedAt: Date.now(), editions: pack.editions };
+                        localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
+                        updateStorageIndicator();
+                    }
+                    return pack;
+                }
+            } catch (err) {}
+
+            const offlinePack = favoriteSurahData[surahNumber];
+            if (offlinePack && Array.isArray(offlinePack.editions) && offlinePack.editions.length >= 3) {
+                return offlinePack;
+            }
+            return null;
+        }
+
+        function buildVersesFromEditions(editions, surahObj) {
+            const arabicAyahs = editions[0].ayahs;
+            const dutchAyahs = editions[1].ayahs;
+            const translitAyahs = editions[2].ayahs;
+
+            surahObj.englishNameTranslation = editions[0].englishNameTranslation || surahObj.englishNameTranslation || '';
+            surahObj.numberOfAyahs = arabicAyahs.length;
+
+            return arabicAyahs.map((ayah, idx) => ({
+                numberInSurah: ayah.numberInSurah,
+                globalNumber: ayah.number,
+                arabic: ayah.text,
+                transliteration: translitAyahs[idx] ? translitAyahs[idx].text : '',
+                dutch: dutchAyahs[idx] ? dutchAyahs[idx].text : '',
+                audioUrl: `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`
+            }));
         }
 
         function toggleFavorite(event, surahNumber) {
@@ -1649,6 +1846,9 @@
         }
 
         async function openSurah(surahNumber, englishName, arabicName, options = {}) {
+            // Wanneer de gebruiker expliciet een soera opent, schakelt de speler over naar de soera-weergave
+            isOverviewPlaylistMode = false;
+
             document.getElementById('home-view').classList.add('hidden');
             document.getElementById('prayer-view').classList.add('hidden');
             document.getElementById('guide-view').classList.add('hidden');
@@ -1685,50 +1885,31 @@
             updateReaderFavIcon();
 
             try {
-                const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,nl.asad,en.transliteration`);
-                const data = await res.json();
+                const pack = await loadSurahEditionsPack(surahNumber);
 
-                if (data.code === 200 && Array.isArray(data.data) && data.data.length >= 3) {
-                    if (favorites.includes(surahNumber)) {
-                        favoriteSurahData[surahNumber] = { savedAt: Date.now(), editions: data.data };
+                if (pack && Array.isArray(pack.editions) && pack.editions.length >= 3) {
+                    if (favorites.includes(surahNumber) && !favoriteSurahData[surahNumber]) {
+                        favoriteSurahData[surahNumber] = { savedAt: Date.now(), editions: pack.editions };
                         localStorage.setItem('quran_fav_data', JSON.stringify(favoriteSurahData));
                         updateStorageIndicator();
                     }
-                    renderVersesFromEditions(data.data, versesLoader, versesContainer, options);
+                    renderVersesFromEditions(pack.editions, versesLoader, versesContainer, options);
                     return;
                 }
-                throw new Error('Ongeldige API-respons');
+                versesLoader.innerHTML = `<p class="text-sm text-rose-500">Kon de verzen niet laden. Controleer je internetverbinding.</p>`;
             } catch (err) {
-                const offlinePack = favoriteSurahData[surahNumber];
-                if (offlinePack && Array.isArray(offlinePack.editions) && offlinePack.editions.length >= 3) {
-                    renderVersesFromEditions(offlinePack.editions, versesLoader, versesContainer, options);
-                    showToast('Offline versie van favoriete soera geopend');
-                } else {
-                    versesLoader.innerHTML = `<p class="text-sm text-rose-500">Kon de verzen niet laden. Controleer je internetverbinding.</p>`;
-                }
+                versesLoader.innerHTML = `<p class="text-sm text-rose-500">Kon de verzen niet laden. Controleer je internetverbinding.</p>`;
             }
         }
 
         function renderVersesFromEditions(editions, versesLoader, versesContainer, options = {}) {
             const arabicAyahs = editions[0].ayahs;
-            const dutchAyahs = editions[1].ayahs;
-            const translitAyahs = editions[2].ayahs;
             const revType = editions[0].revelationType === 'Meccan' ? 'Mekkaans' : 'Medineesch';
 
-            currentSurah.englishNameTranslation = editions[0].englishNameTranslation || currentSurah.englishNameTranslation;
-            currentSurah.numberOfAyahs = arabicAyahs.length;
+            currentVerses = buildVersesFromEditions(editions, currentSurah);
 
             document.getElementById('banner-meta').textContent =
-                `${currentSurah.englishNameTranslation} • ${revType} • ${arabicAyahs.length} verzen`;
-
-            currentVerses = arabicAyahs.map((ayah, idx) => ({
-                numberInSurah: ayah.numberInSurah,
-                globalNumber: ayah.number,
-                arabic: ayah.text,
-                transliteration: translitAyahs[idx] ? translitAyahs[idx].text : '',
-                dutch: dutchAyahs[idx] ? dutchAyahs[idx].text : '',
-                audioUrl: `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${ayah.number}.mp3`
-            }));
+                `${currentSurah.englishNameTranslation} • ${revType} • ${currentSurah.numberOfAyahs} verzen`;
 
             versesLoader.classList.add('hidden');
 
@@ -1749,7 +1930,7 @@
                     </p>
 
                     ${v.transliteration ? `
-                        <p class="text-xs sm:text-sm font-medium text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
+                        <p class="text-sm sm:text-base font-medium text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
                             ${v.transliteration}
                         </p>
                     ` : ''}
@@ -1794,7 +1975,9 @@
             document.getElementById('player-verse-info').textContent = `Vers ${verse.numberInSurah} van ${currentVerses.length}`;
             updateReciterPlayerLabel();
 
-            highlightActiveVerse(index);
+            // Alleen naar actieve verskaart scrollen als de leesweergave daadwerkelijk zichtbaar is
+            const isReaderVisible = !document.getElementById('reader-view').classList.contains('hidden');
+            highlightActiveVerse(index, isReaderVisible);
 
             audioEl.src = verse.audioUrl;
             audioEl.play().then(() => {
@@ -1829,6 +2012,8 @@
         function nextVerse() {
             if (currentVerseIndex < currentVerses.length - 1) {
                 playVerse(currentVerseIndex + 1);
+            } else if (isOverviewPlaylistMode) {
+                playNextOverviewSurahIfAvailable();
             } else if (repeatMode === 'surah') {
                 playVerse(0);
             } else {
@@ -1846,6 +2031,7 @@
         }
 
         function stopAndClosePlayer() {
+            isOverviewPlaylistMode = false;
             stopPlayback();
             audioEl.removeAttribute('src');
             document.getElementById('audio-player-bar').classList.add('hidden');
@@ -1877,22 +2063,14 @@
             } else if (repeatMode === 'verse') {
                 btn.classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-950/50');
                 badge.classList.remove('hidden');
-            }
-        }
-
-        function updatePlayPauseIcon() {
-            const icon = document.getElementById('play-pause-icon');
-            if (!icon) return;
-            icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
-            lucide.createIcons();
-        }
-
-        function highlightActiveVerse(index) {
+        function highlightActiveVerse(index, shouldScroll = true) {
             clearActiveVerseHighlight();
             const card = document.getElementById(`verse-card-${index}`);
             if (card) {
                 card.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50/30', 'dark:bg-emerald-950/20');
-                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (shouldScroll) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             }
         }
 
@@ -1910,6 +2088,15 @@
             });
 
             audioEl.addEventListener('ended', () => {
+                if (isOverviewPlaylistMode) {
+                    if (currentVerseIndex < currentVerses.length - 1) {
+                        playVerse(currentVerseIndex + 1);
+                    } else {
+                        playNextOverviewSurahIfAvailable();
+                    }
+                    return;
+                }
+
                 if (repeatMode === 'verse') {
                     audioEl.currentTime = 0;
                     audioEl.play();
